@@ -33,7 +33,7 @@ Three limits cut results:
 - `query` returns at most 500 rows. Count and group in SQL instead of pulling rows to count them.
 - `neighbors` stops at 300 edges and sets `truncated`.
 
-`search_text` takes FTS5 (SQLite full-text search) syntax: `"exact phrase"`, `OR`, `NOT`, `prefix*` and `NEAR(a b, 10)`. A plain sentence falls back to matching any of its words, which ranks loosely. Widen a name search with the aliases from `entity`, such as `"Robert Smith" OR "Bob"`.
+`search_text` takes FTS5 (SQLite full-text search) syntax: `"exact phrase"`, `OR`, `NOT`, `prefix*` and `NEAR(a b, 10)`. A plain sentence, with or without quoted phrases in it, falls back to matching any of its words when no chunk holds them all. A quoted phrase stays whole in that fallback. Those results rank loosely, so check that a hit is relevant before using it. A query that is only quoted phrases, or that uses an operator, never falls back when its syntax is valid, so an empty result means no match. Widen a name search with the aliases from `entity`, such as `"Robert Smith" OR "Bob"`.
 
 Cross-document example, for "which risks came up in more than one meeting, and who raised them":
 
