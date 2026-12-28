@@ -74,8 +74,9 @@ def chunk(text, size=1500):
 
 
 def _fts_quote(q):
-    """Fallback for natural-language queries: OR the bare words, bm25 ranks the rest."""
-    return " OR ".join(f'"{w}"' for w in re.findall(r"\w+", q)) or '""'
+    """Fallback for natural-language queries: OR the bare words and whole quoted phrases, bm25 ranks the rest."""
+    terms = re.findall(r'"[^"]*\w[^"]*"|\w+', q)
+    return " OR ".join(t if t[0] == '"' else f'"{t}"' for t in terms) or '""'
 
 
 def _is_plain(q):
@@ -407,6 +408,9 @@ if __name__ == "__main__":  # self-check
         hits = g.search_text("how do I justify an internal developer platform")  # no punctuation, so valid FTS
         assert [h["doc_id"] for h in hits] == [plat]
         assert g.search_text('"Bob owns the Atlas migration"')
+        assert g.search_text('"Atlas migration" zebra')[0]["doc_id"] == did
+        assert g.search_text('"Atlas vendor" zebra') == []  # the fallback keeps a quoted phrase whole
+        assert g.search_text('"Atlas vendor".') == []  # also when stray punctuation makes the syntax invalid
         for q in ('"Bob owns Atlas"', '"Bob owns Atlas" "ships in May"', "atlas AND zebra", "atlas NOT bob",
                   "NEAR(alice march, 1)", "atlas zeb*", "atlas + zebra", "text: zebra atlas"):
             assert g.search_text(q) == [], q  # deliberate FTS syntax with no match stays empty
