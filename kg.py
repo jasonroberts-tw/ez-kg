@@ -403,6 +403,9 @@ if __name__ == "__main__":  # self-check
         assert g.search_text("Bob's \"migration")  # bad FTS syntax falls back to quoting
         assert g.search_text('Who handles the "Atlas migration" and "vendor risk?"')  # valid FTS, no row has every word
         assert g.search_text("who runs the atlas migration", doc_id=did)
+        plat = g.add_document("Platforms", "An internal platform pays off when teams share its cost.")["doc_id"]
+        hits = g.search_text("how do I justify an internal developer platform")  # no punctuation, so valid FTS
+        assert [h["doc_id"] for h in hits] == [plat]
         assert g.search_text('"Bob owns the Atlas migration"')
         for q in ('"Bob owns Atlas"', '"Bob owns Atlas" "ships in May"', "atlas AND zebra", "atlas NOT bob",
                   "NEAR(alice march, 1)", "atlas zeb*", "atlas + zebra", "text: zebra atlas"):
