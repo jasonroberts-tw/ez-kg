@@ -54,7 +54,7 @@ select max(c.seq) from mentions m join chunks c on c.rowid = m.chunk_id where m.
 Rules for each fact:
 
 - `chunk_id` is the `chunk_id` field from `read_chunks`. It is a global id and differs from `seq`.
-- Copy `quote` and `evidence` verbatim from that one chunk, at most a sentence. `search_text('"…"')` finds a verbatim quote and misses a paraphrase.
+- Copy `quote` and `evidence` verbatim from that one chunk, at most a sentence. `search_text('"…"')` finds a verbatim quote and misses a paraphrase. Double any `"` inside the quote, or the search can return loose matches.
 - List every new entity in `entities` with a `type`. A relation endpoint missing from `entities` gets created with no type.
 - The first `type` and `description` written for an entity stick. Change them later with `update_entity`.
 - Name each relation so `source relation target` reads as a sentence, such as `Bob owns Atlas`.

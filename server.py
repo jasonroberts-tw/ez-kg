@@ -59,7 +59,9 @@ def read_chunks(doc_id: int, start: int = 0, count: int = 5) -> dict:
 @mcp.tool()
 def search_text(query: str, limit: int = 10, doc_id: int | None = None) -> list[dict]:
     """Full-text search over chunks (SQLite FTS5 syntax: "exact phrase", AND, OR, NOT, prefix*).
-    Returns chunk ids with snippets, best match first."""
+    Returns chunk ids with snippets, best match first. Bare words must all appear in one chunk; if no chunk
+    has them all, the search falls back to matching any word. A query that is only quoted phrases, or that
+    uses an operator, never falls back when it is valid syntax, so an empty result means no match."""
     return g.search_text(query, limit, doc_id)
 
 

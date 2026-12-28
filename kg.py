@@ -74,8 +74,15 @@ def chunk(text, size=1500):
 
 
 def _fts_quote(q):
-    """Fallback for queries that aren't valid FTS5 syntax: OR the bare words, bm25 ranks the rest."""
+    """Fallback for natural-language queries: OR the bare words, bm25 ranks the rest."""
     return " OR ".join(f'"{w}"' for w in re.findall(r"\w+", q)) or '""'
+
+
+def _is_plain(q):
+    """True if a valid FTS5 query has words outside quotes and no operators, so it may be a plain sentence."""
+    # ponytail: an all-caps AND/OR/NOT in a sentence counts as an operator; parse the query if that ever matters
+    bare = re.sub(r'"[^"]*"', " ", q)
+    return bool(re.search(r"\w", bare)) and not re.search(r"[*^:+(]|\b(AND|OR|NOT)\b", bare)
 
 
 class Graph:
@@ -155,7 +162,10 @@ class Graph:
         with self.tx() as db:
             try:
                 rows = db.execute(sql, args(query)).fetchall()
+                retry = not rows and _is_plain(query)  # FTS5 wanted every word in one chunk
             except sqlite3.OperationalError:  # natural-language query isn't valid FTS syntax
+                retry = True
+            if retry:
                 rows = db.execute(sql, args(_fts_quote(query))).fetchall()
         return [dict(r) for r in rows]
 
@@ -391,6 +401,12 @@ if __name__ == "__main__":  # self-check
                      {"source": "Atlas", "relation": "ships_in", "target": "March"}])
         assert g.search_text("atlas migration")[0]["doc_id"] == did
         assert g.search_text("Bob's \"migration")  # bad FTS syntax falls back to quoting
+        assert g.search_text('Who handles the "Atlas migration" and "vendor risk?"')  # valid FTS, no row has every word
+        assert g.search_text("who runs the atlas migration", doc_id=did)
+        assert g.search_text('"Bob owns the Atlas migration"')
+        for q in ('"Bob owns Atlas"', '"Bob owns Atlas" "ships in May"', "atlas AND zebra", "atlas NOT bob",
+                  "NEAR(alice march, 1)", "atlas zeb*", "atlas + zebra", "text: zebra atlas"):
+            assert g.search_text(q) == [], q  # deliberate FTS syntax with no match stays empty
         assert [h["relation"] for h in g.path("Alice", "March")] == []  # Alice has no edges
         assert [h["relation"] for h in g.path("Bob", "March")] == ["owns", "ships_in"]
         assert len(g.neighbors("bob", depth=2)["edges"]) == 2
